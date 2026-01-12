@@ -78,7 +78,7 @@ function findHomebrewCliPath() {
     } else if (process.platform === 'linux') {
         // Linux: system-wide or user installation
         const homeDir = os.homedir();
-        possiblePrefixes.push('/home/linuxbrew/.linuxbrew', path.join(homeDir, '.linuxbrew'));
+        possiblePrefixes.push('/usr/local', '/home/linuxbrew/.linuxbrew', path.join(homeDir, '.linuxbrew'));
     }
     
     // Check each possible prefix
