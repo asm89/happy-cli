@@ -5,6 +5,7 @@ import { AgentState, ClientToServerEvents, MessageContent, Metadata, ServerToCli
 import { decodeBase64, decrypt, encodeBase64, encrypt } from './encryption';
 import { backoff } from '@/utils/time';
 import { configuration } from '@/configuration';
+import { getProxyAgent, isProxyConfigured } from '@/utils/proxy';
 import { RawJSONLines } from '@/claude/types';
 import { randomUUID } from 'node:crypto';
 import { AsyncLock } from '@/utils/lock';
@@ -51,6 +52,10 @@ export class ApiSessionClient extends EventEmitter {
         // Create socket
         //
 
+        if (isProxyConfigured()) {
+            logger.debug(`[API] Using proxy: ${process.env.HTTPS_PROXY || process.env.HTTP_PROXY}`);
+        }
+
         this.socket = io(configuration.serverUrl, {
             auth: {
                 token: this.token,
@@ -64,7 +69,8 @@ export class ApiSessionClient extends EventEmitter {
             reconnectionDelayMax: 5000,
             transports: ['websocket'],
             withCredentials: true,
-            autoConnect: false
+            autoConnect: false,
+            agent: getProxyAgent() as unknown as boolean | undefined
         });
 
         //

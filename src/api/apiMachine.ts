@@ -6,6 +6,7 @@
 import { io, Socket } from 'socket.io-client';
 import { logger } from '@/ui/logger';
 import { configuration } from '@/configuration';
+import { getProxyAgent, isProxyConfigured } from '@/utils/proxy';
 import { MachineMetadata, DaemonState, Machine, Update, UpdateMachineBody } from './types';
 import { registerCommonHandlers, SpawnSessionOptions, SpawnSessionResult } from '../modules/common/registerCommonHandlers';
 import { encodeBase64, decodeBase64, encrypt, decrypt } from './encryption';
@@ -215,10 +216,16 @@ export class ApiMachineClient {
 
     connect() {
         const serverUrl = configuration.serverUrl.replace(/^http/, 'ws');
+        const proxyAgent = getProxyAgent();
+
+        if (isProxyConfigured()) {
+            logger.debug(`[API MACHINE] Using proxy: ${process.env.HTTPS_PROXY || process.env.HTTP_PROXY}`);
+        }
         logger.debug(`[API MACHINE] Connecting to ${serverUrl}`);
 
         this.socket = io(serverUrl, {
             transports: ['websocket'],
+            agent: proxyAgent as unknown as boolean | undefined,
             auth: {
                 token: this.token,
                 clientType: 'machine-scoped' as const,

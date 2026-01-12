@@ -343,6 +343,13 @@ export function query(config: {
     const spawnEnv = isCommandOnly ? getCleanEnv() : process.env
     logDebug(`Spawning Claude Code process: ${spawnCommand} ${spawnArgs.join(' ')} (using ${isCommandOnly ? 'clean' : 'normal'} env)`)
 
+    // Log proxy configuration if present
+    const proxyVars = ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy']
+    const activeProxies = proxyVars.filter(v => spawnEnv[v])
+    if (activeProxies.length > 0) {
+        logger.debug(`[Claude SDK] Proxy env vars set for claude process: ${activeProxies.join(', ')}`)
+    }
+
     const child = spawn(spawnCommand, spawnArgs, {
         cwd,
         stdio: ['pipe', 'pipe', 'pipe'],
@@ -361,12 +368,10 @@ export function query(config: {
         childStdin = child.stdin
     }
 
-    // Handle stderr in debug mode
-    if (process.env.DEBUG) {
-        child.stderr.on('data', (data) => {
-            console.error('Claude Code stderr:', data.toString())
-        })
-    }
+    // Handle stderr - always log to debug file
+    child.stderr.on('data', (data) => {
+        logger.debug('[Claude Code stderr]:', data.toString())
+    })
 
     // Setup cleanup
     const cleanup = () => {
